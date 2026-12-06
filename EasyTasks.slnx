@@ -5,6 +5,7 @@
   </Configurations>
   <Folder Name="/Элементы решения/">
     <File Path=".gitignore" />
+    <File Path="word.txt" />
   </Folder>
   <Project Path="EasyTasks/EasyTasks.vcxproj" />
 </Solution>
