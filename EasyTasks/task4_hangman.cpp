@@ -1,83 +1,92 @@
 #include <iostream>
-#include <fstream>   // Чтобы читать файл
+#include <fstream>
 #include <string>
 #include <vector>
-#include <cstdlib>   
-#include <ctime>     
+#include <cstdlib>
+#include <ctime>
+#include <chrono> // Для таймера
 
 using namespace std;
 
-void runHangman() 
+// Функция для расшифровки (сдвиг букв на 1 назад)
+string decryptWord(string encrypted) 
 {
+    string result = "";
+    for (int i = 0; i < encrypted.length(); i++) 
+    {
+        char c = encrypted[i];
+        if (c >= 'а' && c <= 'я')
+        { // Если русская буква
+            c = c - 1;
+            if (c < 'а') c = 'я'; // Перескок через край
+        }
+        result += c;
+    }
+    return result;
+}
+
+void runHangman() {
     // Читаем слова из файла
-    vector<string> wordList;       // Список всех слов из файла
+    vector<string> wordList;
     ifstream file("words.txt");
     string currentLine;
-
-    // Пока есть слова в файле - кидаем их в список
-    while (file >> currentLine) 
+    while (file >> currentLine)
     {
         wordList.push_back(currentLine);
     }
     file.close();
 
-    // Если файл пустой или его нет - выходим
-    if (wordList.empty()) 
+    if (wordList.empty())
     {
         cout << "Ошибка: файл words.txt пуст или не найден!" << endl;
         return;
     }
 
-    // Выбираем случайное слово
+    // Выбираем случайное слово и расшифровываем
     srand(time(0));
-    int randomNum = rand() % wordList.size(); // Случайный номер
-    string targetWord = wordList[randomNum];  // Загаданное слово
+    int randomNum = rand() % wordList.size();
+    string encryptedWord = wordList[randomNum];
+    string targetWord = decryptWord(encryptedWord); // Расшифровка
 
-    // Готовим слово из подчеркиваний (например, "_ _ _")
     string hiddenWord(targetWord.length(), '_');
-
-    int lives = 6;                 // Сколько раз можно ошибиться
-    vector<char> guessedChars;     // Какие буквы уже вводили
+    int lives = 6;
+    vector<char> guessedChars;
 
     cout << "\n Игра Виселица " << endl;
     cout << "Я загадал слово. В нем " << targetWord.length() << " букв." << endl;
 
-    // Основной цикл: пока есть попытки и слово не угадано
-    while (lives > 0 && hiddenWord != targetWord)
+    // Таймер
+    auto startTime = chrono::steady_clock::now();
+
+    while (lives > 0 && hiddenWord != targetWord) 
     {
         cout << "\nСлово: " << hiddenWord << endl;
         cout << "Осталось попыток: " << lives << endl;
         cout << "Введите букву: ";
-
         char inputChar;
         cin >> inputChar;
 
-        // Проверяем, не вводил ли игрок эту букву раньше
         bool isRepeated = false;
         for (int i = 0; i < guessedChars.size(); i++) 
         {
-            if (guessedChars[i] == inputChar) 
+            if (guessedChars[i] == inputChar)
             {
                 isRepeated = true;
                 break;
             }
         }
-
-        // Если буква уже была - ругаемся и начинаем заново
-        if (isRepeated) 
-        {
+        if (isRepeated) {
             cout << "Эту букву ты уже вводил!" << endl;
             continue;
         }
-        guessedChars.push_back(inputChar); // Запоминаем новую букву
+        guessedChars.push_back(inputChar);
 
-        // Ищем букву в слове
         bool isMatch = false;
-        for (int i = 0; i < targetWord.length(); i++) 
+        for (int i = 0; i < targetWord.length(); i++)
         {
-            if (targetWord[i] == inputChar) 
+            if (targetWord[i] == inputChar)
             {
-                hiddenWord[i] = inputChar; // Открываем букву
+                hiddenWord[i] = inputChar;
                 isMatch = true;
             }
         }
@@ -88,18 +97,33 @@ void runHangman()
         }
         else 
         {
-            lives--; // Буквы нет - минус попытка
+            lives--;
             cout << "Нет такой буквы. Минус попытка." << endl;
         }
     }
 
-    // Итог игры
-    if (hiddenWord == targetWord)
+    // Останавливаем таймер
+    auto endTime = chrono::steady_clock::now();
+    auto duration = chrono::duration_cast<chrono::seconds>(endTime - startTime).count();
+
+    // Итог и статистика
+    if (hiddenWord == targetWord) 
     {
         cout << "\nПоздравляю! Ты угадал слово: " << targetWord << endl;
     }
-    else
+    else 
     {
         cout << "\nТы проиграл. Загаданное слово было: " << targetWord << endl;
     }
+
+    cout << "\n Статистика " << endl;
+    cout << "Время игры: " << duration << " сек." << endl;
+    cout << "Осталось попыток: " << lives << endl;
+    cout << "Искомое слово: " << targetWord << endl;
+    cout << "Твои буквы: ";
+    for (char c : guessedChars)
+    {
+        cout << c << " ";
+    }
+    cout << endl;
 }

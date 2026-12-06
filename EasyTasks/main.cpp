@@ -9,7 +9,7 @@ void runHangman();
 
 int main() 
 {
-    
+    SetConsoleOutputCP(65001);
     while (true) 
     {
         cout << "\n МЕНЮ" << endl;
